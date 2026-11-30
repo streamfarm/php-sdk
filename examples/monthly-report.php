@@ -1,8 +1,8 @@
 <?php
 
 /**
- * Last month in numbers: time on air, traffic, the broadcasts and how each
- * ended, in Moscow time.
+ * Last month in numbers: time on air and traffic by Moscow days, then the
+ * month's broadcasts (times in UTC) and how each ended.
  *
  *   STREAMFARM_API_KEY=sf_… php examples/monthly-report.php
  *

@@ -47,6 +47,7 @@ final class Transport
      * @param (callable(ResponseInfo): void)|null $onResponse
      */
     public function __construct(
+        #[\SensitiveParameter]
         private readonly string $apiKey,
         public readonly string $baseUrl,
         private readonly ClientInterface $http,
@@ -59,6 +60,16 @@ final class Transport
     ) {
         $this->onResponse = null === $onResponse ? null : $onResponse(...);
         $this->sleep = $sleep(...);
+    }
+
+    /**
+     * What var_dump, print_r and debuggers show: the key masked.
+     *
+     * @return array<string, mixed>
+     */
+    public function __debugInfo(): array
+    {
+        return ['apiKey' => 'sf_…', 'baseUrl' => $this->baseUrl, 'maxRetries' => $this->maxRetries, 'userAgent' => $this->userAgent];
     }
 
     /**
@@ -100,7 +111,12 @@ final class Transport
             ->withHeader('User-Agent', $this->userAgent);
         if (null !== $body) {
             // An empty body is still an object: `{}`, not `[]`.
-            $json = json_encode([] === $body ? new \stdClass() : $body, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES);
+            try {
+                $json = json_encode([] === $body ? new \stdClass() : $body, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES);
+            } catch (\JsonException $error) {
+                // A string cut in the middle of a letter (substr on UTF-8), say.
+                throw new InvalidArgumentException(\sprintf("The request body can't be JSON: %s (%s %s)", $error->getMessage(), $method, $path), 0, $error);
+            }
             $request = $request
                 ->withHeader('Content-Type', 'application/json')
                 ->withBody($this->streams->createStream($json));
@@ -111,7 +127,7 @@ final class Transport
             $response = $this->http->sendRequest($request);
         } catch (ClientExceptionInterface $error) {
             $message = \sprintf('The request failed: %s (%s %s)', $error->getMessage(), $method, $path);
-            throw self::connectionError($error, $message);
+            throw self::connectionError($error::class, $error->getMessage(), $message);
         }
 
         $status = $response->getStatusCode();
@@ -154,25 +170,32 @@ final class Transport
         try {
             $text = (string) $response->getBody();
         } catch (\Throwable $error) {
-            throw self::connectionError($error, \sprintf('The answer broke off: %s (%s %s)', $error->getMessage(), $method, $path));
+            throw self::connectionError($error::class, $error->getMessage(), \sprintf('The answer broke off: %s (%s %s)', $error->getMessage(), $method, $path));
         } finally {
             restore_error_handler();
         }
         if (null !== $warning) {
-            throw self::connectionError(new \RuntimeException($warning), \sprintf('The answer broke off: %s (%s %s)', $warning, $method, $path));
+            throw self::connectionError('E_WARNING', $warning, \sprintf('The answer broke off: %s (%s %s)', $warning, $method, $path));
         }
 
         return $text;
     }
 
-    private static function connectionError(\Throwable $error, string $message): ConnectionException
+    /**
+     * No answer, from the client's exception by its class and message only:
+     * Guzzle's and Symfony's keep the request, and with it the Authorization
+     * header, which error reporters and print_r would show — also from a
+     * stack trace's arguments, so this takes strings, not the exception.
+     */
+    private static function connectionError(string $class, string $reason, string $message): ConnectionException
     {
+        $previous = new \RuntimeException($class . ': ' . $reason);
         // cURL's 28 and the clients' own words for a timeout.
-        if (preg_match('/timed? ?out|timeout|cURL error 28|max duration/i', $error->getMessage())) {
-            return new TimeoutException($message, 0, $error);
+        if (preg_match('/timed? ?out|timeout|cURL error 28|max duration/i', $reason)) {
+            return new TimeoutException($message, 0, $previous);
         }
 
-        return new ConnectionException($message, 0, $error);
+        return new ConnectionException($message, 0, $previous);
     }
 
     private function report(ResponseInfo $info): void

@@ -7,7 +7,7 @@
  *
  *   STREAMFARM_API_KEY=sf_… php examples/ad-on-air.php <streamUuid>
  *
- * Scopes: ads:write, ads:read, overlay:write, streams:read. The stream must
+ * Scopes: ads:write, overlay:write, streams:read, streams:write. The stream must
  * be transcoded (the «Реклама» add-on) with «Реклама от спонсоров» on.
  */
 

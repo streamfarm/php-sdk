@@ -226,15 +226,52 @@ final class ChatWatcherTest extends TestCase
         self::assertSame(['t1', 't2', 't3'], \array_slice($events, -3));
     }
 
-    public function testStartsFromTheNewestAgainWhenTheCursorCommentIsGone(): void
+    public function testFallsBackToAnEarlierCommentGivenWhenTheCursorCommentIsGone(): void
+    {
+        $chat = $this->chat([FakeChat::comment('a', 0, 0, 'youtube'), FakeChat::comment('b', 1, 1, 'twitch')], [
+            2 => static fn(FakeChat $c) => $c->comments[] = FakeChat::comment('c', 2, 2, 'youtube'),
+            // The streamer disconnects Twitch: b and its platform's comments go.
+            3 => static fn(FakeChat $c) => $c->comments = array_values(array_filter($c->comments, static fn(array $row): bool => 'twitch' !== self::dig($row, 'platform', 'type'))),
+            4 => static fn(FakeChat $c) => $c->comments[] = FakeChat::comment('d', 3, 3, 'youtube'),
+        ]);
+        self::assertSame(['c', 'd'], self::uuids($this->take($chat, 2)));
+    }
+
+    public function testStartsFromTheNewestAgainWhenNoCommentGivenIsLeft(): void
     {
         $chat = $this->chat([FakeChat::comment('a', 0), FakeChat::comment('b', 1)], [
-            // b went with its platform's connection; c came meanwhile.
-            2 => static fn(FakeChat $c) => $c->comments = [FakeChat::comment('a', 0), FakeChat::comment('c', 5)],
+            // a and b went with their platform's connection; c came meanwhile.
+            2 => static fn(FakeChat $c) => $c->comments = [FakeChat::comment('c', 5)],
         ]);
         self::assertSame(['c'], self::uuids($this->take($chat, 1)));
-        self::assertSame('b', $chat->reads[1]['after']);
-        self::assertNull($chat->reads[2]['after']);
+        // b, then a as the fallback, then the newest.
+        self::assertSame(['b', 'a', null], array_column(\array_slice($chat->reads, 1, 3), 'after'));
+    }
+
+    public function testRepeatsNothingOldWhenNoEarlierCommentIsLeftAsACursor(): void
+    {
+        $chat = $this->chat([FakeChat::comment('old1', -600), FakeChat::comment('old2', -500), FakeChat::comment('x', 0)], [
+            2 => static fn(FakeChat $c) => $c->comments = [FakeChat::comment('old1', -600), FakeChat::comment('old2', -500), FakeChat::comment('y', 1)],
+        ]);
+        self::assertSame(['y'], self::uuids($this->take($chat, 1)));
+    }
+
+    public function testGivesADeletionWhoseWriteBecameVisibleLate(): void
+    {
+        $chat = $this->chat([FakeChat::comment('a', 0), FakeChat::comment('b', 1), FakeChat::comment('c', 2)], [
+            2 => static fn(FakeChat $c) => $c->deleted[] = ['uuid' => 'b', 'deletedAt' => FakeChat::at(10)],
+            // a's deletion, made at 9 s, became visible after b's, at 10 s, was read.
+            3 => static fn(FakeChat $c) => $c->deleted[] = ['uuid' => 'a', 'deletedAt' => FakeChat::at(9)],
+        ]);
+        self::assertSame(['-b', '-a'], self::uuids($this->take($chat, 2)));
+    }
+
+    public function testPausesAtLeastASecondAfterAnErrorWhateverTheInterval(): void
+    {
+        $chat = $this->chat([FakeChat::comment('a', 0)], [3 => static fn(FakeChat $c) => $c->comments[] = FakeChat::comment('b', 1)]);
+        $chat->failures = [FakeChat::error(503, 'http_error')];
+        $this->take($chat, 1, interval: 0.0);
+        self::assertGreaterThanOrEqual(1.0, $this->pauses[0]);
     }
 
     public function testStartsReadingByAfterOnceAnEmptyChatGetsItsFirstComment(): void
@@ -353,10 +390,10 @@ final class ChatWatcherTest extends TestCase
      *
      * @return list<ChatEvent>
      */
-    private function take(FakeChat $chat, int $count, bool $includeHistory = false, bool $deletions = true, ?\Closure $onError = null): array
+    private function take(FakeChat $chat, int $count, bool $includeHistory = false, bool $deletions = true, ?\Closure $onError = null, float $interval = 5.0): array
     {
         $this->pauses = [];
-        $watcher = new ChatWatcher($chat, self::STREAM, 5.0, null, $includeHistory, 100, $deletions, $this->pause(...), $onError, null);
+        $watcher = new ChatWatcher($chat, self::STREAM, $interval, null, $includeHistory, 100, $deletions, $this->pause(...), $onError, null);
         $events = [];
         foreach ($watcher->run() as $event) {
             $events[] = $event;

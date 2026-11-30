@@ -24,7 +24,9 @@ final class HttpClientFactory
      */
     public static function create(float $timeout): ClientInterface
     {
-        if (class_exists(GuzzleClient::class)) {
+        // Guzzle 7 and later: Guzzle 6 isn't a PSR-18 client.
+        /** @phpstan-ignore function.alreadyNarrowedType (true with the Guzzle 7 of the tests; a project may have Guzzle 6) */
+        if (class_exists(GuzzleClient::class) && is_a(GuzzleClient::class, ClientInterface::class, true)) {
             return new GuzzleClient([
                 'timeout' => $timeout,
                 'connect_timeout' => $timeout > 0 ? min($timeout, 10.0) : 0,
@@ -32,7 +34,12 @@ final class HttpClientFactory
             ]);
         }
         if (class_exists(Psr18Client::class) && class_exists(HttpClient::class)) {
-            return new Psr18Client(HttpClient::create($timeout > 0 ? ['timeout' => $timeout, 'max_duration' => $timeout] : []));
+            try {
+                return new Psr18Client(HttpClient::create($timeout > 0 ? ['timeout' => $timeout, 'max_duration' => $timeout] : []));
+            } catch (\Throwable) {
+                // Symfony before 5.1 has no max_duration.
+                return new Psr18Client(HttpClient::create($timeout > 0 ? ['timeout' => $timeout] : []));
+            }
         }
 
         return Psr18ClientDiscovery::find();

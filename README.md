@@ -72,6 +72,12 @@ foreach ($sf->comments->watch($stream->uuid) as $event) {
 
 Готовые программы — в [`examples/`](examples): трансляция с нуля, модератор чата, реклама в эфире, отчёт за месяц.
 
+Значения id — UUID из ответов API. Пустой id и `.` или `..` библиотека отклоняет сразу: из `..` адрес запроса
+превратился бы в адрес трансляции.
+
+Ключ не виден в `var_dump`, `print_r` и отладчиках, не попадает в тексты исключений, а в трассировках стека на PHP 8.2+
+скрыт атрибутом `#[\SensitiveParameter]`.
+
 ## Клиент
 
 ```php
@@ -166,7 +172,7 @@ foreach ($sf->comments->watch(
     includeHistory: false,                // true — сначала последние historyLimit (100) комментариев
     deletions: true,                      // события ChatEvent::DELETED
     onError: fn (Throwable $e) => error_log($e->getMessage()), // сбои, которые watch пережидает
-    stop: fn (): bool => $shutdown,       // спрашивается после каждого чтения: true — закончить
+    stop: function () use (&$shutdown): bool { return $shutdown; }, // после каждого чтения: true — закончить
 ) as $event) {
     if (ChatEvent::COMMENT === $event->type) {
         show($event->comment);

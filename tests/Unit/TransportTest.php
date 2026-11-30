@@ -63,6 +63,65 @@ final class TransportTest extends TestCase
         $sf->streams->get('');
     }
 
+    public function testRefusesADotIdThatWouldReachTheStream(): void
+    {
+        $http = new FakeHttp(FakeHttp::json(null, 204));
+        $sf = $this->client($http);
+        foreach ([
+            'adId' => static fn() => $sf->ads->delete(self::S, '..'),
+            'platformId' => static fn() => $sf->platforms->delete(self::S, '.'),
+            'identity' => static fn() => $sf->studio->removeParticipant(self::S, '..'),
+        ] as $name => $call) {
+            try {
+                $call();
+                self::fail("$name: no exception");
+            } catch (Exception\InvalidArgumentException $error) {
+                self::assertStringStartsWith("$name can't be", $error->getMessage());
+            }
+        }
+        self::assertCount(0, $http->requests);
+        // Dots inside an id are just characters.
+        $sf->studio->removeParticipant(self::S, '...');
+        self::assertSame('/streams/' . self::S . '/studio/participants/...', $http->path());
+    }
+
+    public function testKeepsTheKeyOutOfDumpsAndExceptions(): void
+    {
+        $http = new FakeHttp(static fn(RequestInterface $request) => new class ('Connection refused', $request) extends \RuntimeException implements NetworkExceptionInterface {
+            public function __construct(string $message, private readonly RequestInterface $request)
+            {
+                parent::__construct($message);
+            }
+
+            public function getRequest(): RequestInterface
+            {
+                return $this->request;
+            }
+        });
+        $sf = $this->client($http, ['maxRetries' => 0]);
+        self::assertStringNotContainsString(self::API_KEY, print_r($sf, true));
+        self::assertStringNotContainsString(self::API_KEY, print_r($sf->comments, true));
+        ob_start();
+        var_dump($sf);
+        self::assertStringNotContainsString(self::API_KEY, (string) ob_get_clean());
+        try {
+            $sf->regions->list();
+            self::fail('no exception');
+        } catch (Exception\ConnectionException $error) {
+            // The client's exception kept the request with its Authorization header: it isn't in the chain.
+            self::assertStringNotContainsString(self::API_KEY, print_r($error, true));
+        }
+    }
+
+    public function testRefusesABodyThatCannotBeJson(): void
+    {
+        $http = new FakeHttp(FakeHttp::json(['item' => self::stream()]));
+        $this->expectException(Exception\InvalidArgumentException::class);
+        $this->expectExceptionMessage("The request body can't be JSON");
+        // A Cyrillic name cut in the middle of a letter.
+        $this->client($http)->streams->update(self::S, ['name' => substr('Эфир', 0, 3)]);
+    }
+
     public function testBansWithAJsonObjectEvenWithoutADuration(): void
     {
         $http = new FakeHttp(FakeHttp::json(null, 204));
@@ -99,7 +158,11 @@ final class TransportTest extends TestCase
     public static function badSetups(): iterable
     {
         yield 'no key' => [null, [], 'No API key'];
-        yield 'whitespace' => [self::API_KEY . "\n", [], 'whitespace'];
+        yield 'whitespace' => [self::API_KEY . "\n", [], 'printable ASCII'];
+        yield 'a NUL' => ["sf_\0x", [], 'printable ASCII'];
+        yield "the README's placeholder" => ['sf_…', [], 'printable ASCII'];
+        yield 'a header in the User-Agent' => [self::API_KEY, ['userAgent' => "bot\r\nX-Evil: 1"], 'userAgent'];
+        yield 'a newline after the User-Agent' => [self::API_KEY, ['userAgent' => "bot\n"], 'userAgent'];
         yield 'base URL' => [self::API_KEY, ['baseUrl' => 'api.streamfarm.ru'], 'baseUrl'];
         yield 'timeout' => [self::API_KEY, ['timeout' => -1], 'timeout'];
         yield 'an option misspelled' => [self::API_KEY, ['maxRetry' => 1], 'Unknown option: maxRetry'];
@@ -318,7 +381,9 @@ final class TransportTest extends TestCase
             self::fail('no exception');
         } catch (Exception\TimeoutException $error) {
             self::assertInstanceOf(Exception\ConnectionException::class, $error);
-            self::assertInstanceOf(NetworkExceptionInterface::class, $error->getPrevious());
+            // The client's exception by class and message, not itself: it keeps the request and its Authorization.
+            self::assertNotInstanceOf(NetworkExceptionInterface::class, $error->getPrevious());
+            self::assertStringContainsString('cURL error 28', (string) $error->getPrevious()?->getMessage());
         }
         $this->expectException(Exception\ConnectionException::class);
         $this->expectExceptionMessage('The request failed: Could not resolve host (GET /regions)');

@@ -80,7 +80,7 @@ final class StreamFarm
      *                             - onResponse: called with a ResponseInfo on every answer, retries included
      *                             - sleep: how the SDK waits between retries and chat reads, seconds (for tests)
      */
-    public function __construct(?string $apiKey = null, array $options = [])
+    public function __construct(#[\SensitiveParameter] ?string $apiKey = null, array $options = [])
     {
         $unknown = array_diff(array_keys($options), self::OPTIONS);
         if ([] !== $unknown) {
@@ -91,8 +91,13 @@ final class StreamFarm
         if (null === $apiKey || '' === $apiKey) {
             throw new InvalidArgumentException('No API key: pass it or set STREAMFARM_API_KEY');
         }
-        if (preg_match('/\s/', $apiKey)) {
-            throw new InvalidArgumentException('The API key has whitespace in it');
+        // Printable ASCII only: anything else can't go into a header.
+        // \z, not $: PCRE's $ also matches before a final newline.
+        if (!preg_match('/^[\x21-\x7e]+\z/', $apiKey)) {
+            throw new InvalidArgumentException('The API key must be printable ASCII without spaces: sf_…');
+        }
+        if (isset($options['userAgent']) && !preg_match('/^[\x20-\x7e]*\z/', $options['userAgent'])) {
+            throw new InvalidArgumentException('userAgent must be printable ASCII');
         }
 
         $baseUrl = rtrim($options['baseUrl'] ?? self::DEFAULT_BASE_URL, '/');

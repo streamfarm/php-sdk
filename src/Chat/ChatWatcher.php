@@ -35,6 +35,12 @@ final class ChatWatcher
     private const REMEMBER_MS = 60_000;
     /** The longest pause after errors in a row, s. */
     private const MAX_ERROR_PAUSE = 60.0;
+    /** The shortest pause after an error, s: an interval of 0 mustn't turn an outage into a loop of requests. */
+    private const MIN_ERROR_PAUSE = 1.0;
+    /** How many of the latest comments given a lost cursor falls back to. */
+    private const CURSOR_FALLBACKS = 3;
+    /** How far deletions are read back behind the last one: a deletion's write can become visible late, ms. */
+    private const DELETIONS_LOOKBACK_MS = 5_000;
 
     /** @var 'after'|'since'|'unknown' */
     private string $mode = 'unknown';
@@ -128,7 +134,7 @@ final class ChatWatcher
                 }
                 $more = false;
                 ++$failures;
-                $pause = min(self::MAX_ERROR_PAUSE, $this->interval * 2 ** $failures);
+                $pause = min(self::MAX_ERROR_PAUSE, max(self::MIN_ERROR_PAUSE, $this->interval) * 2 ** $failures);
                 if ($error instanceof RateLimitException) {
                     $pause = max($pause, (float) ($error->getRetryAfter() ?? 1));
                 }
@@ -166,15 +172,30 @@ final class ChatWatcher
     private function readComments(): array
     {
         if ('after' === $this->mode && null !== $this->cursor) {
-            try {
-                $page = $this->source->list($this->streamId, after: $this->cursor, limit: self::PAGE_LIMIT, platformTypes: $this->platformTypes);
-            } catch (ValidationException) {
-                // The cursor's comment is gone (its platform's connection was
-                // removed, or it outlived its keeping): start from the newest.
+            // The cursor's comment can go (its platform's connection was
+            // removed, or it outlived its keeping): then the latest comments
+            // given, newest first, are the cursor instead.
+            $given = $this->given;
+            unset($given[$this->cursor]);
+            arsort($given);
+            $candidates = [$this->cursor, ...\array_slice(array_map('strval', array_keys($given)), 0, self::CURSOR_FALLBACKS)];
+            $page = null;
+            foreach ($candidates as $candidate) {
+                try {
+                    $page = $this->source->list($this->streamId, after: $candidate, limit: self::PAGE_LIMIT, platformTypes: $this->platformTypes);
+                    $this->cursor = $candidate;
+                    break;
+                } catch (ValidationException) {
+                }
+            }
+            if (null === $page) {
+                // None is left: the newest again, without those older than what was given.
+                $floor = $this->newestGiven - self::REMEMBER_MS;
                 $this->mode = 'unknown';
                 $this->cursor = null;
+                $latest = array_values(array_filter($this->readLatest(), static fn(Comment $comment): bool => self::ms($comment->receivedAt) >= $floor));
 
-                return [$this->fresh($this->readLatest()), false];
+                return [$this->fresh($latest), false];
             }
             // The answer: comments stored up to 5 s before the cursor, the cursor,
             // then up to PAGE_LIMIT stored after it. Its last is the next cursor.
@@ -285,9 +306,11 @@ final class ChatWatcher
      */
     private function readDeletions(): array
     {
+        // Read back a little behind the last deletion (those given are dropped):
+        // two in one millisecond across a page, or a write visible late.
         $page = null === $this->deletedCursor
             ? $this->source->listDeleted($this->streamId, limit: 100)
-            : $this->source->listDeleted($this->streamId, since: $this->deletedCursor, limit: self::PAGE_LIMIT);
+            : $this->source->listDeleted($this->streamId, since: self::fromMs(self::ms($this->deletedCursor) - self::DELETIONS_LOOKBACK_MS), limit: self::PAGE_LIMIT);
         $deleted = [];
         foreach ($page as $row) {
             if (!isset($this->deletedGiven[$row->uuid])) {
@@ -301,7 +324,7 @@ final class ChatWatcher
         $floor = self::ms($this->deletedCursor) - self::REMEMBER_MS;
         $this->deletedGiven = array_filter($this->deletedGiven, static fn(float $at): bool => $at >= $floor);
 
-        return [$deleted, self::PAGE_LIMIT === \count($page)];
+        return [$deleted, self::PAGE_LIMIT === \count($page) && [] !== $deleted];
     }
 
     private static function ms(?\DateTimeImmutable $time): float

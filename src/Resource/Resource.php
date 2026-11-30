@@ -121,12 +121,17 @@ abstract class Resource
     }
 
     /**
-     * A path segment from an id: required, and encoded (a studio participant's identity is free text).
+     * A path segment from an id: required, and encoded (a studio participant's
+     * identity is free text). `.` and `..` are refused: HTTP clients resolve
+     * them, so `ads->delete($streamId, '..')` would become a DELETE of the stream.
      */
     protected static function segment(string $value, string $name): string
     {
         if ('' === $value) {
             throw new InvalidArgumentException(\sprintf('%s is required', $name));
+        }
+        if ('.' === $value || '..' === $value) {
+            throw new InvalidArgumentException(\sprintf('%s can\'t be "%s"', $name, $value));
         }
 
         return rawurlencode($value);
