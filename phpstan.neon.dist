@@ -1,0 +1,10 @@
+parameters:
+    level: max
+    paths:
+        - src
+        - tests
+        - examples
+    treatPhpDocTypesAsCertain: false
+    # A model sets its readonly fields in hydrate(), which its constructor calls.
+    additionalConstructors:
+        - StreamFarm\Model\Model::hydrate
