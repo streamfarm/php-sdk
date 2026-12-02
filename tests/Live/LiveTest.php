@@ -93,10 +93,10 @@ final class LiveTest extends TestCase
             self::withScope(Scope::STREAMS_CREDENTIALS, static fn() => self::assertStringStartsWith('rtmp://', $sf->streams->credentials($stream->uuid)->rtmp->url));
 
             self::withScope(Scope::PLATFORMS_WRITE, static function () use ($sf, $stream, $key): void {
-                $platform = $sf->platforms->add($stream->uuid, ['type' => PlatformType::CUSTOM_1, 'server' => 'rtmp://sdk-test.invalid/live', 'key' => 'sdk-test-key']);
+                $platform = $sf->platforms->add($stream->uuid, ['type' => PlatformType::CUSTOM_1, 'server' => 'rtmp://example.com/live', 'key' => 'sdk-test-key']);
                 self::assertFalse($sf->platforms->disable($stream->uuid, $platform->uuid)->enabled);
                 self::assertTrue($sf->platforms->enable($stream->uuid, $platform->uuid)->enabled);
-                self::assertSame('rtmp://sdk-test.invalid/app', $sf->platforms->setDestination($stream->uuid, $platform->uuid, 'rtmp://sdk-test.invalid/app', 'sdk-test-key-2')->server);
+                self::assertSame('rtmp://example.com/app', $sf->platforms->setDestination($stream->uuid, $platform->uuid, 'rtmp://example.com/app', 'sdk-test-key-2')->server);
                 if (\in_array(Scope::PLATFORMS_READ, $key->scopes, true)) {
                     self::assertContains($platform->uuid, array_map(static fn($p) => $p->uuid, $sf->platforms->list($stream->uuid)));
                 }
@@ -143,7 +143,10 @@ final class LiveTest extends TestCase
         }
     }
 
-    /** Runs `$check` if the key has `$scope`; with plan_limit (the tariff lacks it) it passes as skipped. */
+    /**
+     * Runs `$check` if the key has `$scope`; with plan_limit (the tariff lacks
+     * it) it passes as skipped, and says so: it was not checked.
+     */
     private static function withScope(string $scope, \Closure $check): void
     {
         if (!\in_array($scope, self::key()->scopes, true)) {
@@ -155,6 +158,7 @@ final class LiveTest extends TestCase
             if (ErrorCode::PLAN_LIMIT !== $error->getErrorCode()) {
                 throw $error;
             }
+            fwrite(STDERR, "Not checked ({$scope}), the account's tariff: {$error->getMessage()}\n");
         }
     }
 
