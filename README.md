@@ -202,7 +202,7 @@ foreach ($sf->comments->watch(
 | Класс | Статус | Например |
 |---|---|---|
 | `AuthenticationException` | 401 | Нет ключа, ключ неверный, отозван или истёк |
-| `PermissionException` | 403 | `insufficient_scope` — нет права (`details['required']`), `plan_limit` — лимит тарифа (`limit`, `max`, `current`), `forbidden` |
+| `PermissionException` | 403 | `insufficient_scope` — нет права (`details['required']`), `plan_limit` — лимит тарифа (`limit`, `max`, `current`), `account_blocked` — аккаунт заблокирован администрацией StreamFarm, `forbidden` |
 | `NotFoundException` | 404 | Нет объекта, он чужой или вне трансляций ключа |
 | `ConflictException` | 409 | `stream_not_live`, `connection_required` (`details['type']`), `ad_on_air`, `invite_limit`, … |
 | `ValidationException` | 400, 422 | `bad_request` (`details` — где), `ad_incomplete`, `ad_text_too_long`, `not_supported` |

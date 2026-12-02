@@ -59,6 +59,12 @@ final class Stream extends Model
      */
     public readonly bool $frozen;
 
+    /**
+     * Заблокирована администрацией StreamFarm: эфир в неё не начнётся, идущий прерывается. Снять блокировку можно
+     * только через поддержку.
+     */
+    public readonly bool $blocked;
+
     /** Энкодер сейчас передаёт поток. */
     public readonly bool $live;
 
@@ -116,6 +122,7 @@ final class Stream extends Model
         $this->transcodeRequested = self::bool($data, 'transcodeRequested');
         $this->dvr = self::bool($data, 'dvr');
         $this->frozen = self::bool($data, 'frozen');
+        $this->blocked = self::bool($data, 'blocked');
         $this->live = self::bool($data, 'live');
         $this->source = self::stringOrNull($data, 'source');
         $this->createdAt = self::dateOrNull($data, 'createdAt');

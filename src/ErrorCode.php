@@ -15,6 +15,7 @@ final class ErrorCode
     public const UNAUTHORIZED = 'unauthorized';
     public const INSUFFICIENT_SCOPE = 'insufficient_scope';
     public const FORBIDDEN = 'forbidden';
+    public const ACCOUNT_BLOCKED = 'account_blocked';
     public const NOT_FOUND = 'not_found';
     public const CONFLICT = 'conflict';
     public const CONNECTION_REQUIRED = 'connection_required';
@@ -46,6 +47,7 @@ final class ErrorCode
         self::UNAUTHORIZED,
         self::INSUFFICIENT_SCOPE,
         self::FORBIDDEN,
+        self::ACCOUNT_BLOCKED,
         self::NOT_FOUND,
         self::CONFLICT,
         self::CONNECTION_REQUIRED,

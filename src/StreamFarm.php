@@ -47,7 +47,7 @@ use StreamFarm\Resource\Studio;
  */
 final class StreamFarm
 {
-    public const VERSION = '1.0.0';
+    public const VERSION = '1.1.0';
     public const DEFAULT_BASE_URL = 'https://api.streamfarm.ru/api/public/v1';
     public const DEFAULT_TIMEOUT = 30.0;
     public const DEFAULT_MAX_RETRIES = 2;
