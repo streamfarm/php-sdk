@@ -2,7 +2,7 @@
 
 Версии — по [SemVer](https://semver.org/lang/ru/), свои у библиотеки, не связаны с версиями StreamFarm.
 
-## 1.1.0 — не выпущена
+## 1.1.0 — 2026-12-03
 
 - `Stream::$blocked`: администрация StreamFarm заблокировала трансляцию, эфир не начнётся.
 - `ErrorCode::ACCOUNT_BLOCKED` (403, `PermissionException`): аккаунт заблокирован, ключи не работают.
