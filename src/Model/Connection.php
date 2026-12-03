@@ -26,6 +26,12 @@ final class Connection extends Model
     /** Для OK, Twitch и GoodGame: сохранены сервер и ключ. */
     public readonly bool $streamKeySaved;
 
+    /**
+     * С этого времени соцсеть не продлевает токен доступа подключения (её сервер не отвечал или отвечал
+     * ошибкой): StreamFarm не может к ней обращаться. `null` — токен действует.
+     */
+    public readonly ?\DateTimeImmutable $tokenExpiredSince;
+
     protected function hydrate(array $data): void
     {
         $this->type = self::stringOrNull($data, 'type');
@@ -33,5 +39,6 @@ final class Connection extends Model
         $this->name = self::stringOrNull($data, 'name');
         $this->avatar = self::stringOrNull($data, 'avatar');
         $this->streamKeySaved = self::bool($data, 'streamKeySaved');
+        $this->tokenExpiredSince = self::dateOrNull($data, 'tokenExpiredSince');
     }
 }
