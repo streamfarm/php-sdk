@@ -90,7 +90,15 @@ final class LiveTest extends TestCase
         }
         try {
             self::assertSame('SDK test, renamed', $sf->streams->update($stream->uuid, ['name' => 'SDK test, renamed', 'enableComments' => false])->name);
-            self::withScope(Scope::STREAMS_CREDENTIALS, static fn() => self::assertStringStartsWith('rtmp://', $sf->streams->credentials($stream->uuid)->rtmp->url));
+            self::withScope(Scope::STREAMS_CREDENTIALS, static function () use ($sf, $stream): void {
+                $credentials = $sf->streams->credentials($stream->uuid);
+                self::assertStringStartsWith('rtmp://', $credentials->rtmp->url);
+                // A new key for the test's own stream: the same server and first half, another secret.
+                $renewed = $sf->streams->regenerateCredentials($stream->uuid);
+                self::assertSame($credentials->rtmp->server, $renewed->rtmp->server);
+                self::assertNotSame($credentials->rtmp->key, $renewed->rtmp->key);
+                self::assertSame(explode('/', $credentials->rtmp->key)[0], explode('/', $renewed->rtmp->key)[0]);
+            });
 
             self::withScope(Scope::PLATFORMS_WRITE, static function () use ($sf, $stream, $key): void {
                 $platform = $sf->platforms->add($stream->uuid, ['type' => PlatformType::CUSTOM_1, 'server' => 'rtmp://example.com/live', 'key' => 'sdk-test-key']);

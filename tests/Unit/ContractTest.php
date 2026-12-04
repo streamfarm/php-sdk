@@ -45,6 +45,7 @@ final class ContractTest extends TestCase
             'deleteStreamsByStreamId' => [static fn(StreamFarm $sf) => $sf->streams->delete($s)],
             'postStreamsByStreamIdActivate' => [static fn(StreamFarm $sf) => $sf->streams->activate($s)],
             'getStreamsByStreamIdCredentials' => [static fn(StreamFarm $sf) => $sf->streams->credentials($s)],
+            'postStreamsByStreamIdCredentialsRegenerate' => [static fn(StreamFarm $sf) => $sf->streams->regenerateCredentials($s)],
             'getStreamsByStreamIdPlatforms' => [static fn(StreamFarm $sf) => $sf->platforms->list($s)],
             /** @phpstan-ignore argument.type */
             'postStreamsByStreamIdPlatforms' => [static fn(StreamFarm $sf, array $body) => $sf->platforms->add($s, $body)],

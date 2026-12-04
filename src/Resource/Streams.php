@@ -102,6 +102,17 @@ final class Streams extends Resource
     }
 
     /**
+     * «Сменить ключ»: a new key for a stream whose key got out, returned as
+     * credentials() gives it (`streams:credentials` and `streams:write`). The
+     * old key stops working at once and a broadcast on air with it stops; the
+     * server, WHIP address and player stay the same.
+     */
+    public function regenerateCredentials(string $streamId): Credentials
+    {
+        return $this->item(Credentials::class, 'POST', '/streams/' . self::segment($streamId, 'streamId') . '/credentials/regenerate');
+    }
+
+    /**
      * Waits until the encoder publishes to the stream (`live`) and returns
      * it (`streams:read`).
      *

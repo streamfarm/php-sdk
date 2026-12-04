@@ -108,6 +108,7 @@ $sf = new StreamFarm('sf_…', [            // ключ; null — из STREAMFAR
 | `$sf->streams->delete($id)` | Удалить, остановив эфир | `streams:write` |
 | `$sf->streams->activate($id)` | Сделать активной трансляцию, замороженную сверх тарифа | `streams:write` |
 | `$sf->streams->credentials($id)` | Сервер и ключ для энкодера (RTMP и WHIP) | `streams:credentials` |
+| `$sf->streams->regenerateCredentials($id)` | Сменить ключ, если старый попал к чужим: старый сразу перестаёт работать, идущий эфир прерывается; ответ — новые сервер и ключ | `streams:credentials` и `streams:write` |
 | `$sf->streams->waitUntilLive($id, timeout:, interval:)` | Дождаться эфира | `streams:read` |
 | `$sf->platforms->list($streamId)` | Площадки трансляции и их состояние, без ключей | `platforms:read` |
 | `$sf->platforms->add($streamId, ['type' => …, 'server' => …, 'key' => …])` | Добавить площадку | `platforms:write` |
