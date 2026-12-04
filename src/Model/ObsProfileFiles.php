@@ -7,7 +7,7 @@ namespace StreamFarm\Model;
 /**
  * A tier's ready-made OBS profile with its files: put them in a folder
  * named `folder` and import that folder in OBS («Профиль» →
- * «Импортировать профиль»).
+ * «Импорт…»).
  *
  * The API document's `ObsProfileFiles`.
  */

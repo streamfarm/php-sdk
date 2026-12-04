@@ -132,7 +132,7 @@ final class Streams extends Resource
     /**
      * A tier's ready-made OBS profile with its files: write `files` into a
      * folder named `folder` and import that folder in OBS («Профиль» →
-     * «Импортировать профиль»). `streams:read`; with `$withKey` also
+     * «Импорт…»). `streams:read`; with `$withKey` also
      * `streams:credentials`. A tier obsProfiles() doesn't list is a NotFoundException.
      *
      * @param string      $tier        `slow`, `medium` or `fast`
