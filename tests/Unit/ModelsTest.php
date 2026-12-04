@@ -26,6 +26,9 @@ final class ModelsTest extends TestCase
         Model\PublishRefused::class => ['Stream', 'session', 'publishRefused'],
         Model\LimitStopped::class => ['Stream', 'session', 'limitStopped'],
         Model\StreamStats::class => ['Stream', 'stats'],
+        Model\StreamInput::class => ['Stream', 'input'],
+        Model\StreamInputVideo::class => ['Stream', 'input', 'video'],
+        Model\StreamInputAudio::class => ['Stream', 'input', 'audio'],
         Model\Credentials::class => ['Credentials'],
         Model\RtmpCredentials::class => ['Credentials', 'rtmp'],
         Model\WhipCredentials::class => ['Credentials', 'whip'],
@@ -147,6 +150,20 @@ final class ModelsTest extends TestCase
         self::assertSame(1, $pagination->page);
         $stats = new Model\PlatformStats(['bitrateKbps' => 3000, 'fps' => 30, 'resolution' => null, 'viewers' => null]);
         self::assertSame(3000.0, $stats->bitrateKbps);
+    }
+
+    public function testReadsAnInputWithoutAudioOrAKeyframeIntervalYet(): void
+    {
+        $input = new Model\StreamInput([
+            'video' => ['codec' => 'h264', 'width' => 1280, 'height' => 720, 'fps' => 30, 'bitrateKbps' => 2500, 'keyframeIntervalSec' => null],
+            'audio' => null,
+        ]);
+        self::assertNotNull($input->video);
+        self::assertNull($input->video->keyframeIntervalSec);
+        self::assertSame(30.0, $input->video->fps);
+        self::assertNull($input->audio);
+        $video = new Model\StreamInputVideo(['codec' => 'h264', 'width' => 1280, 'height' => 720, 'fps' => 30, 'bitrateKbps' => 2500, 'keyframeIntervalSec' => 8]);
+        self::assertSame(8.0, $video->keyframeIntervalSec);
     }
 
     public function testReadsACommentOfAnApiWithoutReceivedAt(): void

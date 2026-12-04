@@ -117,6 +117,14 @@ abstract class Model implements \JsonSerializable
     /**
      * @param array<string, mixed> $data
      */
+    protected static function floatOrNull(array $data, string $key): ?float
+    {
+        return null === ($data[$key] ?? null) ? null : self::float($data, $key);
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
     protected static function bool(array $data, string $key): bool
     {
         $value = self::required($data, $key);

@@ -90,6 +90,13 @@ final class Stream extends Model
     /** Показатели текущего эфира. */
     public readonly StreamStats $stats;
 
+    /**
+     * Что передаёт энкодер, по отчёту сервера во время эфира. Трансляция без перекодирования уходит на площадки и в
+     * плеер как есть, так по этим полям можно проверить настройки энкодера: H.264 и AAC, ключевой кадр раз в 2 с, до
+     * 1080p и 60 к/с. `null` — энкодер выключен или сервер ещё не прислал отчёт (первые секунды эфира).
+     */
+    public readonly ?StreamInput $input;
+
     /** Страница плеера StreamFarm. */
     public readonly string $playerUrl;
 
@@ -130,6 +137,7 @@ final class Stream extends Model
         $this->lastLiveAt = self::dateOrNull($data, 'lastLiveAt');
         $this->session = self::model($data, 'session', StreamSession::class);
         $this->stats = self::model($data, 'stats', StreamStats::class);
+        $this->input = self::modelOrNull($data, 'input', StreamInput::class);
         $this->playerUrl = self::string($data, 'playerUrl');
         $this->embedUrl = self::string($data, 'embedUrl');
         $this->embedCode = self::string($data, 'embedCode');
