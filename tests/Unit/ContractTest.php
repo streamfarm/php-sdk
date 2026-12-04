@@ -21,7 +21,7 @@ final class ContractTest extends TestCase
     private const A = '3a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
     private const C = 'c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f';
     private const I = 'e4b7a912-3c5d-4f6e-8a1b-9c0d2e3f4a5b';
-    private const PARAMS = ['streamId' => self::S, 'platformId' => self::P, 'adId' => self::A, 'commentId' => self::C, 'inviteId' => self::I, 'identity' => 'guest a/1'];
+    private const PARAMS = ['streamId' => self::S, 'platformId' => self::P, 'adId' => self::A, 'commentId' => self::C, 'inviteId' => self::I, 'identity' => 'guest a/1', 'tier' => 'medium'];
 
     /**
      * Each operation's SDK calls; together their queries use every parameter the operation has.
@@ -46,6 +46,14 @@ final class ContractTest extends TestCase
             'postStreamsByStreamIdActivate' => [static fn(StreamFarm $sf) => $sf->streams->activate($s)],
             'getStreamsByStreamIdCredentials' => [static fn(StreamFarm $sf) => $sf->streams->credentials($s)],
             'postStreamsByStreamIdCredentialsRegenerate' => [static fn(StreamFarm $sf) => $sf->streams->regenerateCredentials($s)],
+            'getStreamsByStreamIdObsProfiles' => [
+                static fn(StreamFarm $sf) => $sf->streams->obsProfiles($s),
+                static fn(StreamFarm $sf) => $sf->streams->obsProfiles($s, orientation: 'vertical'),
+            ],
+            'getStreamsByStreamIdObsProfilesByTier' => [
+                static fn(StreamFarm $sf) => $sf->streams->obsProfile($s, 'medium'),
+                static fn(StreamFarm $sf) => $sf->streams->obsProfile($s, 'medium', orientation: 'vertical', encoder: 'nvidia', withKey: true, lang: 'en'),
+            ],
             'getStreamsByStreamIdPlatforms' => [static fn(StreamFarm $sf) => $sf->platforms->list($s)],
             /** @phpstan-ignore argument.type */
             'postStreamsByStreamIdPlatforms' => [static fn(StreamFarm $sf, array $body) => $sf->platforms->add($s, $body)],

@@ -98,6 +98,14 @@ final class LiveTest extends TestCase
                 self::assertSame($credentials->rtmp->server, $renewed->rtmp->server);
                 self::assertNotSame($credentials->rtmp->key, $renewed->rtmp->key);
                 self::assertSame(explode('/', $credentials->rtmp->key)[0], explode('/', $renewed->rtmp->key)[0]);
+                // The ready-made OBS profile carries that key only when asked for.
+                $tiers = $sf->streams->obsProfiles($stream->uuid);
+                self::assertNotEmpty($tiers);
+                $profile = $sf->streams->obsProfile($stream->uuid, $tiers[0]->tier, withKey: true);
+                $service = array_values(array_filter($profile->files, static fn($file) => 'service.json' === $file->name))[0];
+                self::assertStringContainsString($renewed->rtmp->key, $service->content);
+                $keyless = $sf->streams->obsProfile($stream->uuid, $tiers[0]->tier);
+                self::assertStringNotContainsString($renewed->rtmp->key, implode("\n", array_map(static fn($file) => $file->content, $keyless->files)));
             });
 
             self::withScope(Scope::PLATFORMS_WRITE, static function () use ($sf, $stream, $key): void {

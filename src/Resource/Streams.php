@@ -6,6 +6,8 @@ namespace StreamFarm\Resource;
 
 use StreamFarm\Exception\WaitTimeoutException;
 use StreamFarm\Model\Credentials;
+use StreamFarm\Model\ObsProfile;
+use StreamFarm\Model\ObsProfileFiles;
 use StreamFarm\Model\Page;
 use StreamFarm\Model\Stream;
 
@@ -110,6 +112,40 @@ final class Streams extends Resource
     public function regenerateCredentials(string $streamId): Credentials
     {
         return $this->item(Credentials::class, 'POST', '/streams/' . self::segment($streamId, 'streamId') . '/credentials/regenerate');
+    }
+
+    /**
+     * The ready-made OBS profile's tiers for the stream: what each sends and
+     * the upload speed it needs, already fitted to the account's tariff and
+     * the stream's platforms (`streams:read`). A tier equal to a slower one
+     * is left out.
+     *
+     * @param string|null $orientation `horizontal` (by default) or `vertical` for TikTok and Likee
+     *
+     * @return list<ObsProfile>
+     */
+    public function obsProfiles(string $streamId, ?string $orientation = null): array
+    {
+        return $this->items(ObsProfile::class, 'GET', '/streams/' . self::segment($streamId, 'streamId') . '/obs-profiles', ['orientation' => $orientation]);
+    }
+
+    /**
+     * A tier's ready-made OBS profile with its files: write `files` into a
+     * folder named `folder` and import that folder in OBS («Профиль» →
+     * «Импортировать профиль»). `streams:read`; with `$withKey` also
+     * `streams:credentials`. A tier obsProfiles() doesn't list is a NotFoundException.
+     *
+     * @param string      $tier        `slow`, `medium` or `fast`
+     * @param string|null $orientation `horizontal` (by default) or `vertical`
+     * @param string|null $encoder     `x264` (by default), `nvidia`, `amd`, `intel` or `apple`; OBS without it shows «Missing Encoders»
+     * @param bool|null   $withKey     put the stream's key into service.json; off by default
+     * @param string|null $lang        the folder name's language: `ru` (by default) or `en`
+     */
+    public function obsProfile(string $streamId, string $tier, ?string $orientation = null, ?string $encoder = null, ?bool $withKey = null, ?string $lang = null): ObsProfileFiles
+    {
+        return $this->item(ObsProfileFiles::class, 'GET', '/streams/' . self::segment($streamId, 'streamId') . '/obs-profiles/' . self::segment($tier, 'tier'), [
+            'orientation' => $orientation, 'encoder' => $encoder, 'withKey' => $withKey, 'lang' => $lang,
+        ]);
     }
 
     /**
