@@ -2,7 +2,7 @@
 
 Версии — по [SemVer](https://semver.org/lang/ru/), свои у библиотеки, не связаны с версиями StreamFarm.
 
-## 1.3.0 — не выпущена
+## 1.3.0 — 2026-12-04
 
 - `Stream::$input` (`StreamInput`, `StreamInputVideo`, `StreamInputAudio`): что передаёт энкодер во время эфира —
   кодек, размер и частота кадров, битрейт видео, интервал ключевых кадров (`$input->video->keyframeIntervalSec`),
