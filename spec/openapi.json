@@ -6943,7 +6943,7 @@
                     "cancelReason": {
                         "type": "string",
                         "nullable": true,
-                        "description": "Почему не прошло, как сказал ЮKassa (`insufficient_funds`, `expired_on_confirmation`…); `expired` — не оплатили за сутки."
+                        "description": "Почему не прошло: как сказал ЮKassa (`insufficient_funds`, `expired_on_confirmation`…) или отменено у нас — `expired` (не оплатили за час), `by_payer` (отменили в кабинете), `outdated` (пока платёж ждал, тариф или сумма изменились). Оплаченный после этого на странице ЮKassa платёж всё равно применяется."
                     },
                     "receiptUrl": {
                         "type": "string",
