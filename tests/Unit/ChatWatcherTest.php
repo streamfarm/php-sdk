@@ -271,7 +271,7 @@ final class ChatWatcherTest extends TestCase
         $chat = $this->chat([FakeChat::comment('a', 0)], [3 => static fn(FakeChat $c) => $c->comments[] = FakeChat::comment('b', 1)]);
         $chat->failures = [FakeChat::error(503, 'http_error')];
         $this->take($chat, 1, interval: 0.0);
-        self::assertGreaterThanOrEqual(1.0, $this->pauses[0]);
+        self::assertGreaterThanOrEqual(1.0, $this->pauses()[0]);
     }
 
     public function testStartsReadingByAfterOnceAnEmptyChatGetsItsFirstComment(): void
@@ -383,6 +383,17 @@ final class ChatWatcherTest extends TestCase
         if (\count($this->pauses) > 200) {
             throw new \LogicException('The watch keeps waiting: the events it was to give never came');
         }
+    }
+
+    /**
+     * The pauses the watcher asked for, read through a method: PHPStan otherwise
+     * keeps take()'s reset of the property and doesn't see the pause callback fill it.
+     *
+     * @return list<float>
+     */
+    private function pauses(): array
+    {
+        return $this->pauses;
     }
 
     /**
