@@ -50,7 +50,7 @@ final class PlanLimits extends Model
     /** Гости в студии. */
     public readonly bool $studioGuests;
 
-    /** Единый чат: комментарии со всех площадок в одном месте, с модерацией (тариф Pro). */
+    /** Единый чат: комментарии со всех площадок в одном месте, с модерацией (тарифы Pro и Pro+). */
     public readonly bool $chat;
 
     protected function hydrate(array $data): void

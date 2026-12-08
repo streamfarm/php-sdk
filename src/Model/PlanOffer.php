@@ -11,10 +11,10 @@ namespace StreamFarm\Model;
  */
 final class PlanOffer extends Model
 {
-    /** `free`, `pro`, `ads`, `studio`. */
+    /** `free`, `pro`, `proplus`, `ads`, `studio`. */
     public readonly string $code;
 
-    /** `plan` — тариф, `addon` — опция к Pro. Values: `plan`, `addon`. */
+    /** `plan` — тариф, `addon` — опция к платному тарифу (Pro, Pro+). Values: `plan`, `addon`. */
     public readonly string $kind;
 
     /** Название. */

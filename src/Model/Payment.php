@@ -21,7 +21,9 @@ final class Payment extends Model
 
     /**
      * `new` — тариф с Free, `renewal` — следующий месяц тарифа (с опциями), `addon` — опция посреди месяца:
-     * месяц опции, а если Pro кончается раньше — Pro до того же дня. Values: `new`, `renewal`, `addon`.
+     * месяц опции, а если тариф кончается раньше — тариф до того же дня, `upgrade` — переход на тариф дороже
+     * (Pro → Pro+) до конца оплаченного срока: доплата разницы цен за оставшиеся дни. Values: `new`, `renewal`,
+     * `addon`, `upgrade`.
      */
     public readonly string $kind;
 

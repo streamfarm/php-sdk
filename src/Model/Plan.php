@@ -51,7 +51,7 @@ final class Plan extends Model
     public readonly PlanUsage $usage;
 
     /**
-     * Что продаётся: тарифы и опции к Pro, по порядку.
+     * Что продаётся: тарифы и опции к платным тарифам, по порядку.
      * @var list<PlanOffer>
      */
     public readonly array $offers;

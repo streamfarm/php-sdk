@@ -12,7 +12,7 @@ use StreamFarm\Model\Comment;
 use StreamFarm\Model\CommentCounts;
 use StreamFarm\Model\DeletedComment;
 
-/** A stream's chat: comments from every platform. The unified chat comes with the Pro tariff. */
+/** A stream's chat: comments from every platform. The unified chat comes with the paid tariffs, Pro and Pro+. */
 final class Comments extends Resource implements ChatSource
 {
     /** @var \Closure(float): void */
